@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" id="meta-theme-color" content="#ffffff">
+    <title>Mafia Cinematic 2D</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="/static/css/layout.css">
+    <link rel="stylesheet" href="/static/css/animations.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+</head>
+<body>
+    
+    <div id="flash-bg"></div>
+
+    
+    <div id="screen-welcome" class="screen">
+        <h1 class="fade-in-text">Привет</h1>
+    </div>
+
+    
+    <div id="screen-rules" class="screen">
+        <h1>Правила игры</h1>
+        <div class="rules-content" id="rules-content">
+            <p>Добро пожаловать в Мафию.</p>
+            <p>Здесь будут правила игры...</p>
+            <p>Мирные жители должны вычислить мафию.</p>
+            <p>Мафия убивает мирных по ночам.</p>
+            <p>Комиссар проверяет роли.</p>
+            <p>Доктор спасает от смерти.</p>
+        </div>
+        <button class="action-btn primary" id="rules-btn">Продолжить</button>
+    </div>
+
+    
+    <div id="screen-login" class="screen">
+        <h1>Ваше имя</h1>
+        <input type="text" id="username-input" placeholder="ИМЯ" maxlength="15" autocomplete="off">
+        <button class="action-btn primary" id="join-btn">Присоединиться</button>
+    </div>
+
+    
+    <div id="screen-lobby" class="screen">
+        <h1>Лобби</h1>
+        <div class="card">
+            <div id="lobby-list" class="list-container"></div>
+        </div>
+        <button class="action-btn primary" id="start-btn" style="display: none;">Начать игру</button>
+    </div>
+
+    
+    <div id="screen-game" class="screen">
+        <div class="top-bar">
+            <div class="phase-title" id="phase-title">ЛОББИ</div>
+            <div class="timer" id="timer">--:--</div>
+        </div>
+
+        <div class="story-container" id="story-container"></div>
+
+        <div id="big-hint"></div>
+        <button id="skip-action-btn" class="action-btn" style="display: none; margin: 10px auto; max-width: 260px; padding: 12px; font-size: 16px; border: 2px solid var(--accent-dark); border-radius: 6px;"></button>
+
+        <div class="game-container" id="game-container" style="display: none;">
+            <div class="table" id="table"></div>
+        </div>
+        <div id="role-display" class="role-display" style="display: none;"></div>
+    </div>
+
+    
+    <div id="screen-gameover" class="screen">
+        <h1 id="go-winner">Победили</h1>
+        <div class="card">
+            <div id="go-stats" class="list-container"></div>
+        </div>
+        <button id="restart-btn" class="action-btn primary" style="margin-top: 20px;" disabled>Переиграть</button>
+    </div>
+
+    
+    <div class="popup-message" id="popup-message"></div>
+
+    <script src="/static/js/audio.js"></script>
+    <script src="/static/js/animator.js"></script>
+    <script src="/static/js/ui.js"></script>
+    <script src="/static/js/socket.js"></script>
+    <script src="/static/js/main.js"></script>
+</body>
+</html>
