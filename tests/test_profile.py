@@ -21,7 +21,8 @@ class Profile(unittest.TestCase):
         self.table.dispatch(self.links[player-1], packet, 2)
 
     def test_join_without_invitation(self):
-        self.assertEqual(self.game.host, 1)
+        for pid in self.game.players:
+            self.assertNotIn("host", snapshot(self.game, pid, 1))
         self.assertEqual(len(self.game.living), 4)
         self.assertEqual(set(self.links[0].out.get_nowait()), {"session"})
         self.assertNotIn("code", snapshot(self.game, 1, 2))
@@ -51,7 +52,7 @@ class Profile(unittest.TestCase):
                 self.table.attach(dict(cmd="join", name="Ник", played=played, wins=wins), 1)
         self.assertEqual(len(self.game.players), 4)
 
-    def test_team_results_are_personal_and_survive_restart(self):
+    def test_team_results_are_personal_and_survive_reconnection(self):
         self.game.players[4].alive = False
         self.game.open_vote()
         for pid in (1, 2, 3):
@@ -67,7 +68,8 @@ class Profile(unittest.TestCase):
         self.assertFalse(town["survived"])
         self.assertFalse(mafia["won"])
         self.assertTrue(all("result" not in row for row in snapshot(self.game, 2, 13)["players"]))
-        self.send(2, "restart")
+        self.send(2, "ready")
+        self.assertEqual(self.game.phase, "end")
         self.table.attach(dict(cmd="resume", key=self.links[3].key), 14)
         self.assertEqual(snapshot(self.game, 4, 14)["result"], town)
         self.assertEqual(self.game.players[4].wins, 3)
@@ -75,8 +77,11 @@ class Profile(unittest.TestCase):
         self.assertTrue(all(p.played == 6 for p in self.game.players.values()))
 
     def test_interrupted_game_does_not_count(self):
-        self.game.night(1)
+        self.game.discussion()
         self.table.detach(self.links[2], 2)
-        self.send(1, "restart")
+        for pid in (1, 2):
+            self.send(pid, "cancel")
+            self.assertEqual(self.game.phase, "day")
+        self.send(4, "cancel")
         self.assertEqual(self.game.phase, "lobby")
         self.assertTrue(all(p.result is None and p.played == 5 for p in self.game.living))

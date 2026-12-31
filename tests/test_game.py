@@ -86,7 +86,8 @@ class Rules(unittest.TestCase):
 
     def test_acquaintance_and_ready(self):
         g = make(*([""]*7))
-        g.act(1, "start", None, 100)
+        for pid in range(1, 8):
+            g.act(pid, "ready", None, 100)
         self.assertEqual(g.phase, "intro")
         for p in g.living:
             with self.assertRaises(Invalid):
@@ -155,7 +156,7 @@ class Rules(unittest.TestCase):
         with self.assertRaises(Invalid):
             g.act(6, "ready", None, 68)
 
-    def test_restart(self):
+    def test_unanimous_rematch(self):
         g = make(MAFIA, DOCTOR, COP, SEDUCTRESS)
         g.open_vote()
         for pid in range(1, 5):
@@ -165,11 +166,14 @@ class Rules(unittest.TestCase):
         self.assertEqual(g.winner, "Город")
         with self.assertRaises(Invalid):
             g.act(1, "restart", None, 15)
-        g.act(g.host, "restart", None, 15)
+        for pid in (2, 3, 4):
+            g.act(pid, "ready", None, 15)
         self.assertFalse(g.expire(200))
-        self.assertEqual(g.phase, "lobby")
-        self.assertFalse(g.winner or g.history or g.actions or g.votes or g.queue or g.self_used)
-        self.assertTrue(all(p.alive and not p.role for p in g.players.values()))
-        g.act(g.host, "start", None, 210)
+        self.assertEqual(g.phase, "end")
+        self.assertEqual(g.ready, {2, 3, 4})
+        g.act(1, "ready", None, 210)
+        self.assertFalse(g.winner or g.actions or g.votes or g.queue or g.self_used or g.ready)
+        self.assertEqual([e["kind"] for e in g.history], ["intro"])
+        self.assertTrue(all(p.alive and p.role for p in g.players.values()))
         self.assertEqual(g.round, 1)
         self.assertEqual(g.phase, "intro")

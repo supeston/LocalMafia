@@ -76,13 +76,80 @@ class Tables(unittest.TestCase):
         self.assertEqual(len(other.game.players), 1)
         self.assertEqual(len(set(p.avatar for p in self.g.living)), 7)
         self.r.detach(self.links[0], 10)
-        self.assertEqual(self.g.host, 2)
+        self.assertEqual(len(self.g.living), 7)
+        self.assertFalse(self.g.players[1].online)
         self.r.tick(44)
         self.assertIn(1, self.g.players)
         self.r.tick(45)
         self.assertNotIn(1, self.g.players)
-        self.send(2, "start", now=46)
+        for pid in range(2, 8):
+            self.send(pid, "ready", now=46)
+        self.assertEqual(self.g.phase, "intro")
         self.assertEqual(other.game.phase, "lobby")
+
+    def test_equal_controls_for_every_seat(self):
+        for pid in self.g.players:
+            with self.assertRaises(Invalid):
+                self.send(pid, "start")
+        self.g.discussion()
+        for pid in self.g.players:
+            for cmd in ("advance", "restart", "cancel"):
+                with self.assertRaises(Invalid):
+                    self.send(pid, cmd)
+        self.assertEqual(self.g.phase, "day")
+
+    def test_consent_is_idempotent_and_revocable(self):
+        for pid in range(1, 7):
+            self.send(pid, "ready")
+        self.send(2, "ready")
+        self.assertEqual(len(self.g.ready), 6)
+        self.send(3, "unready")
+        self.send(7, "ready")
+        self.assertEqual(self.g.phase, "lobby")
+        turn = self.g.turn
+        self.send(3, "ready")
+        self.assertEqual(self.g.phase, "intro")
+        with self.assertRaises(Invalid):
+            self.send(3, "ready", turn=turn)
+
+    def test_small_group_and_departure(self):
+        for pid in range(7, 2, -1):
+            self.send(pid, "leave")
+        with self.assertRaises(Invalid):
+            self.send(1, "ready")
+        self.links[2] = join(self.r, 3)
+        self.links[3] = join(self.r, 4)
+        for pid in (1, 2, 3):
+            self.send(pid, "ready")
+        self.assertEqual(self.g.phase, "lobby")
+        self.send(4, "leave")
+        self.assertEqual(self.g.phase, "intro")
+        self.assertEqual(len(self.g.living), 3)
+
+    def test_disconnect_drops_consent_and_offline_seat_expires(self):
+        self.send(1, "ready")
+        self.r.detach(self.links[0], 5)
+        self.assertNotIn(1, self.g.ready)
+        for pid in range(2, 8):
+            self.send(pid, "ready", now=6)
+        self.r.tick(39)
+        self.assertEqual(self.g.phase, "lobby")
+        self.r.tick(40)
+        self.assertEqual(self.g.phase, "intro")
+        self.assertEqual(len(self.g.living), 6)
+
+    def test_day_votes_do_not_allow_unilateral_cancellation(self):
+        self.g.open_vote()
+        self.r.detach(self.links[4], 1)
+        self.send(1, "cancel")
+        self.assertEqual(self.g.phase, "vote")
+        self.send(1, "stay")
+        self.assertFalse(self.g.cancel_votes)
+        self.send(1, "cancel")
+        self.r.attach(dict(cmd="resume", key=self.links[4].key), 3)
+        self.assertFalse(self.g.cancel_votes)
+        with self.assertRaises(Invalid):
+            self.send(2, "cancel", now=4)
 
     def test_input(self):
         self.assertEqual(clean_name(" Жан  Рено "), "Жан Рено")

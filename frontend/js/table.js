@@ -1,11 +1,10 @@
 import {$, node, button, set, face, card, icon, sound, roles} from "./common.js";
-import {close, details, history, descriptions, showReport, confirmRestart} from "./panels.js";
+import {close, details, history, descriptions, showReport} from "./panels.js";
 
 let current, send, deadline, seatMap = new Map();
 const seconds = () => Math.max(0, Math.ceil((deadline - performance.now()) / 1000));
 const me = () => current.players.find(p => p.id === current.me);
 const get = id => current.players.find(p => p.id === +id);
-const host = () => current.host === current.me;
 const live = () => current.players.filter(p => p.alive);
 const night = () => current.phase === "night";
 const voting = () => current.phase === "vote";
@@ -73,7 +72,7 @@ function seats(s) {
       label.push("Голоса " + s.totals[p.id]);
     } else if (picked) info.append(icon("check"));
     set(tag);
-    const known = p.role && (!self || s.phase === "end") && (!me().alive || !p.alive || s.phase === "end");
+    const known = p.role && !self && (!me().alive || !p.alive);
     const voters = Object.keys(votes).filter(id => votes[id] === p.id);
     if (voters.length) {
       voters.slice(0, 3).forEach(id => tag.append(face(get(id).avatar)));
@@ -99,9 +98,6 @@ function center(s) {
   } else if (s.phase === "words") {
     symbol = "mic";
     label = "Говорит";
-  } else if (s.phase === "end") {
-    symbol = "crown";
-    label = "Победа";
   }
   set(middle, icon(symbol), node("span", "", label));
   middle.onclick = () => details(current);
@@ -115,11 +111,7 @@ function actions(s) {
   const line = (title, hint = "") => {
     set(info, node("strong", "", title), node("span", "", hint));
   };
-  if (s.phase === "end") {
-    line("Победа · " + s.winner, "Все карты открыты");
-    if (host()) main("Ещё партию", "restart");
-    main("Выйти", "leave", "action");
-  } else if (s.phase === "words") {
+  if (s.phase === "words") {
     const p = get(s.speaker);
     line(p.name + " · " + p.role, p.id === s.me ? "Твоё последнее слово" : "Слушаем последнее слово");
     if (s.me === p.id) main("Я закончил", "finish");
@@ -133,8 +125,8 @@ function actions(s) {
   } else if (s.phase === "day") {
     const need = Math.floor(live().length / 2) + 1;
     line("Обсудите подозрения", "Готовы " + s.ready.length + " из " + need + " нужных");
-    main(s.ready.includes(s.me) ? "Отменить" : "Готов голосовать", "ready");
-    if (host()) main("Начать сейчас", "advance", "action");
+    const ready = s.ready.includes(s.me);
+    main(ready ? "Отменить" : "Готов голосовать", ready ? "unready" : "ready");
   } else if (voting()) {
     const count = Object.keys(s.votes).length;
     const tie = s.leaders.length > 1;
@@ -215,7 +207,6 @@ export function render(s, dispatch) {
     $("phase").textContent = s.title;
     $("round").textContent = (["night","intro"].includes(s.phase) ? "Ночь " : "День ") + s.round;
     if (s.phase === "night") $("phase").textContent = "Город спит";
-    if (s.phase === "end") $("round").textContent = "Финал";
     const kind = s.news[0]?.kind;
     const fresh = s.news.length && s.history.length !== previous?.history.length && kind !== "intro";
     if (fresh) showReport(s);
@@ -242,13 +233,17 @@ export function render(s, dispatch) {
   $("history").onclick = () => history(current);
   if ($("popup").dataset.page === "details") {
     const scroll = $("content").scrollTop;
-    details(s);
+    showPlayers();
     $("content").scrollTop = scroll;
   }
-  $("menu").onclick = () => {
-    details(current);
-    if (host() && current.phase !== "end" && live().some(p => !p.online)) {
-      $("content").append(button("Прервать партию", () => confirmRestart(send)));
-    }
-  };
+  $("menu").onclick = showPlayers;
+}
+
+function showPlayers() {
+  details(current);
+  if (!current.cancelVotes) return;
+  const agreed = current.cancelVotes.includes(current.me);
+  const n = current.players.filter(p => p.online).length;
+  $("content").append(node("p", "", "Игрок потерял связь. Завершить без зачёта можно только с согласия всех на связи. За завершение — " + current.cancelVotes.length + " из " + n + "."),
+    button(agreed ? "Отозвать согласие" : "Завершить без зачёта", () => send(agreed ? "stay" : "cancel")));
 }

@@ -1,5 +1,5 @@
-import {$, node, set, icon, face, toast} from "./common.js";
-import {close, invitation} from "./panels.js";
+import {$, node, set, icon, face, toast, sound} from "./common.js";
+import {close, invitation, history} from "./panels.js";
 import {clearGame, render} from "./table.js";
 import {fill, quickPortrait, ranking, showProfile} from "./profile.js";
 import {identify, profile, record, stats} from "./records.js";
@@ -32,37 +32,52 @@ function send(cmd, target) {
   if (cmd === "leave") leaving = true;
   socket.send(JSON.stringify({cmd, target, turn:state.turn}));
 }
-$("start").onclick = () => send("start");
+$("ready").onclick = () => send(state.ready.includes(state.me) ? "unready" : "ready");
+$("last-log").onclick = () => history(state);
 $("leave").onclick = () => send("leave");
 
 function lobby(s) {
   const players = s.players;
-  const own = s.host === s.me;
-  const ok = players.length >= 3 && players.every(p => p.online);
+  const finished = s.phase === "end";
+  const mine = s.ready.includes(s.me);
+  $("gather").hidden = finished;
+  $("outcome").hidden = !finished;
+  $("winner").textContent = finished ? "Победа · " + s.winner : "";
   set($("menu"), icon("person"), "Профиль");
   $("menu").onclick = () => showProfile(editPlayer);
   $("count").textContent = "Игроки · " + players.length;
-  $("start").hidden = !own;
-  $("start").disabled = !ok;
-  $("waiting").textContent = !players.every(p => p.online) ? "Ждём подключения · до 35 сек." :
-    players.length < 3 ? "Для игры нужно хотя бы трое" : own ? "Все на месте? Раздавай карты." : "Ведущий скоро начнёт игру";
+  const action = $("ready");
+  action.disabled = players.length < 3 && !mine;
+  action.classList.toggle("primary", !mine);
+  action.setAttribute("aria-pressed", String(mine));
+  set(action, icon(mine ? "close" : "check"), mine ? "Отменить готовность" : finished ? "Продолжить" : "Я готов");
+  const count = "Готовы " + s.ready.length + " из " + players.length;
+  $("waiting").textContent = players.length < 3 ? "Для игры нужно хотя бы трое" :
+    count + (players.some(p => !p.online) ? " · Ждём связи" : " · Старт, когда готовы все");
   set($("roster"));
   for (const p of players) {
     const row = node("div", "guest" + (s.me === p.id ? " mine" : ""));
-    row.append(face(p.avatar), node("span", "nickname", p.name + (p.id === s.me ? " (ты)" : "")));
+    const name = node("span", "nickname", p.name + (p.id === s.me ? " (ты)" : ""));
+    if (finished && p.role) name.append(node("small", "last-role", p.role));
+    row.append(face(p.avatar), name);
     if (!p.online) row.append(node("small", "", "Нет связи"));
-    else if (s.host === p.id) row.append(icon("crown"), node("small", "", "Ведущий"));
-    else row.append(node("i", "online"));
+    else if (s.ready.includes(p.id)) {
+      const mark = node("small", "confirmed", "Готов");
+      mark.prepend(icon("check"));
+      row.append(mark);
+    } else row.append(node("small", "", "Думает"));
     $("roster").append(row);
   }
   if ($("popup").dataset.page === "ranking") ranking(s);
 }
 
 function display(s) {
-  const page = !s ? "home" : s.phase === "lobby" ? "lobby" : "game";
+  const page = !s ? "home" : ["lobby", "end"].includes(s.phase) ? "lobby" : "game";
   if (document.body.dataset.page !== page) {
     close();
     clearGame();
+    if (s?.phase === "end") sound("end");
+    if (page !== "game") delete document.body.dataset.phase;
     editing = null;
     document.body.dataset.page = page;
   }

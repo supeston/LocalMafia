@@ -53,8 +53,8 @@ class Table:
                 link.put({"state": snapshot(self.game, link.pid, now)})
 
     def attach(self, hello, now):
-        g = self.game
         self.tick(now)
+        g = self.game
         if hello.get("cmd") == "resume":
             key = hello.get("key")
             old = self.links.get(key) if isinstance(key, str) else None
@@ -74,7 +74,7 @@ class Table:
             raise Invalid("Введи имя, чтобы сесть за стол.")
         self.empty_since = None
         link = self.links[key] = Link(key, p.id)
-        g.elect()
+        g.cancel_votes.clear()
         link.put({"session": key})
         self.broadcast(now)
         return link
@@ -83,13 +83,14 @@ class Table:
         if self.links.get(link.key) is not link:
             return
         g = self.game
-        if leave and g.phase in ("lobby", "end"):
+        g.cancel_votes.clear()
+        g.ready.discard(link.pid)
+        if leave and g.in_lobby:
             del self.links[link.key]
-            del g.players[link.pid]
+            g.remove(link.pid, now)
         else:
             link.offline = now
             g.players[link.pid].online = False
-        g.elect()
         if not any(p.online for p in g.players.values()):
             self.empty_since = now
         self.broadcast(now)
@@ -102,7 +103,7 @@ class Table:
         if type(message.get("turn")) is not int or message["turn"] != g.turn:
             raise Invalid("Этап уже сменился.")
         cmd = message.get("cmd")
-        if cmd == "leave" and g.phase in ("lobby", "end"):
+        if cmd == "leave" and g.in_lobby:
             self.detach(link, now, True)
             return False
         if cmd == "profile":
@@ -123,16 +124,13 @@ class Table:
             self.empty_since = None
             return
         changed = self.game.expire(now)
-        if self.game.phase == "lobby":
+        if self.game.in_lobby:
             for key, link in list(self.links.items()):
                 if link.offline is not None and now - link.offline >= 35:
                     del self.links[key]
-                    del self.game.players[link.pid]
+                    self.game.remove(link.pid, now)
                     changed = True
-        if not self.links and self.game.phase != "lobby":
-            self.game.reset()
         if changed:
-            self.game.elect()
             self.broadcast(now)
 
 

@@ -24,11 +24,13 @@ def snapshot(game, pid, now):
         players.append(card)
     totals, leaders = tally(game.players, game.votes)
     state = dict(portrait=me.portrait, turn=game.turn, phase=game.phase, title=LABELS[game.phase],
-                 me=pid, host=game.host, players=players, round=game.round,
+                 me=pid, players=players, round=game.round,
                  left=None if game.until is None else max(0, game.until - now),
                  speaker=game.queue[0] if game.queue else None, winner=game.winner,
                  ready=list(game.ready), news=game.news, history=game.history)
-    if me.result and game.phase in ("lobby", "end"):
+    if game.can_cancel():
+        state["cancelVotes"] = list(game.cancel_votes)
+    if me.result and game.in_lobby:
         state["result"] = me.result
     if night:
         state.update(choice=game.actions.get(pid), targets=targets, team=team)

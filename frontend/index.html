@@ -36,12 +36,16 @@
       <button id="network" class="link"><i data-icon="qr"></i>Подключить телефоны</button>
     </main>
     <main id="lobby" hidden>
-      <div class="tag"><span></span>За одним столом<span></span></div>
+      <div class="tag" id="gather"><span></span>За одним столом<span></span></div>
+      <div class="between" id="outcome" hidden>
+        <h2 id="winner"></h2>
+        <button class="link" id="last-log"><i data-icon="log"></i>Журнал</button>
+      </div>
       <div class="between"><h2 id="count"></h2><button class="link" id="ranking">
         <i data-icon="crown"></i>Топ побед</button></div>
       <div id="roster"></div>
       <p id="waiting"></p>
-      <button id="start" class="action primary"><i data-icon="play"></i>Начать игру</button>
+      <button id="ready" class="action primary" aria-pressed="false">Я готов</button>
       <div class="between lobby-links">
         <button class="link" id="share"><i data-icon="qr"></i>Пригласить</button>
         <button class="link" id="leave"><i data-icon="door"></i>Выйти</button>
