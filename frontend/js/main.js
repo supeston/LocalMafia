@@ -1,55 +1,34 @@
-import {$, node, set, button, icon, face, toast} from "./common.js";
-import {close, panel, invitation} from "./panels.js";
-import {render, clearGame} from "./table.js";
+import {$, node, set, icon, face, toast} from "./common.js";
+import {close, invitation} from "./panels.js";
+import {clearGame, render} from "./table.js";
+import {fill, quickPortrait, ranking, showProfile} from "./profile.js";
+import {identify, profile, record, stats} from "./records.js";
 
-let socket, state, retry, joining, leaving;
-let avatar = Number(localStorage.getItem("avatar") || 0);
-const saved = () => JSON.parse(localStorage.getItem("mafiaSession") || "null");
-const roomCode = new URL(location.href).searchParams.get("room");
-$("name").value = localStorage.getItem("nickname") || "";
+let socket, state, retry, leaving, network, editing;
+let resumeKey;
+const sessionKey = "localmafia.seat";
 
-function select(i) {
-  avatar = i;
-  const edit = icon("edit");
-  set($("portrait"), face(i), edit);
-  localStorage.setItem("avatar", i);
-  close();
+function editPlayer(data) {
+  if (socket?.readyState !== WebSocket.OPEN) return toast("Нет связи со столом.");
+  editing = data;
+  socket.send(JSON.stringify({cmd:"profile", turn:state.turn, ...data}));
 }
-$("portrait").onclick = () => {
-  const box = panel("Твой портрет");
-  const grid = node("div", "portraits");
-  for (let i = 0; i < 12; i++) {
-    const b = button("", () => select(i), avatar === i ? "chosen" : "");
-    b.setAttribute("aria-label", "Портрет " + (i+1));
-    b.append(face(i));
-    grid.append(b);
-  }
-  box.append(grid, node("p", "", "Если портрет уже занят, получишь другой."));
+$("portrait").onclick = quickPortrait;
+$("my-profile").onclick = () => {
+  if (identify($("name").value, profile.avatar)) showProfile();
 };
-select(avatar);
-function mode(join) {
-  joining = join;
-  $("code").hidden = !join;
-  $("code").required = join;
-  set($("submit"), icon(join ? "door" : "plus"), join ? "Войти в комнату" : "Создать комнату");
-  set($("join"), ...(join ? ["Назад"] : [icon("door"), "Войти по коду"]));
-}
-$("join").onclick = () => {
-  mode(!joining);
-  if (joining) $("code").focus();
-};
-$("code").oninput = () => {
-  $("code").value = $("code").value.replace(/[^0-9]/g, "");
-};
-$("network").onclick = () => invitation();
+$("network").onclick = $("share").onclick = () => invitation(network);
+$("ranking").onclick = () => ranking(state);
 $("profile").onsubmit = e => {
   e.preventDefault();
+  if (!network) return toast("Подожди подключения к серверу.");
   const name = $("name").value.trim();
   if (!name) return toast("Введи псевдоним");
-  connect({cmd:joining ? "join" : "create", name, avatar, code:$("code").value});
+  const {wins, played} = stats();
+  connect({cmd:"join", name, avatar:profile.avatar, wins, played});
 };
 function send(cmd, target) {
-  if (!socket || socket.readyState !== WebSocket.OPEN) return toast("Нет связи с комнатой");
+  if (socket?.readyState !== WebSocket.OPEN) return toast("Нет связи со столом");
   if (cmd === "leave") leaving = true;
   socket.send(JSON.stringify({cmd, target, turn:state.turn}));
 }
@@ -60,8 +39,8 @@ function lobby(s) {
   const players = s.players;
   const own = s.host === s.me;
   const ok = players.length >= 3 && players.every(p => p.online);
-  $("invite").textContent = s.code;
-  $("room").onclick = $("invite").onclick = $("share").onclick = () => invitation(s.code);
+  set($("menu"), icon("person"), "Профиль");
+  $("menu").onclick = () => showProfile(editPlayer);
   $("count").textContent = "Игроки · " + players.length;
   $("start").hidden = !own;
   $("start").disabled = !ok;
@@ -69,13 +48,14 @@ function lobby(s) {
     players.length < 3 ? "Для игры нужно хотя бы трое" : own ? "Все на месте? Раздавай карты." : "Ведущий скоро начнёт игру";
   set($("roster"));
   for (const p of players) {
-    const row = node("div", "guest");
+    const row = node("div", "guest" + (s.me === p.id ? " mine" : ""));
     row.append(face(p.avatar), node("span", "nickname", p.name + (p.id === s.me ? " (ты)" : "")));
     if (!p.online) row.append(node("small", "", "Нет связи"));
     else if (s.host === p.id) row.append(icon("crown"), node("small", "", "Ведущий"));
     else row.append(node("i", "online"));
     $("roster").append(row);
   }
+  if ($("popup").dataset.page === "ranking") ranking(s);
 }
 
 function display(s) {
@@ -83,18 +63,36 @@ function display(s) {
   if (document.body.dataset.page !== page) {
     close();
     clearGame();
+    editing = null;
     document.body.dataset.page = page;
   }
   state = s;
   ["home","lobby","game"].forEach(id => $(id).hidden = id !== page);
-  $("room").hidden = !s;
-  if (s) {
-    $("room").textContent = "№ " + s.code;
-    const own = s.players.find(p => p.id === s.me);
-    localStorage.setItem("nickname", own.name);
-    $("name").value = own.name;
-    if (page === "lobby") lobby(s);
-    else render(s, send);
+  $("menu").hidden = !s;
+  if (!s) return;
+  const own = s.players.find(p => p.id === s.me);
+  record(s.result);
+  if (identify(own.name, s.portrait)) fill();
+  if (page === "lobby") {
+    lobby(s);
+    if (editing && editing.avatar === s.portrait &&
+        editing.name.normalize("NFKC").replace(/ +/g, " ") === own.name) {
+      editing = null;
+      showProfile(editPlayer);
+    }
+  } else {
+    $("menu").textContent = "Игроки";
+    render(s, send);
+  }
+}
+
+function remember(key) {
+  resumeKey = key;
+  try {
+    if (key) localStorage.setItem(sessionKey, JSON.stringify({instance:network.instance, key}));
+    else localStorage.removeItem(sessionKey);
+  } catch {
+    toast("Браузер не сохраняет место. Не закрывай вкладку.");
   }
 }
 
@@ -103,7 +101,7 @@ function reset(reason, forget = true) {
   const old = socket;
   socket = null;
   if (old) old.close();
-  if (forget) localStorage.removeItem("mafiaSession");
+  if (forget) remember(null);
   $("offline").hidden = true;
   $("submit").disabled = false;
   display(null);
@@ -130,13 +128,11 @@ function connect(hello) {
     if (data.replaced) return reset("Игра открыта на другой вкладке", false);
     if (data.fatal) return reset(data.fatal);
     if (data.error) {
+      editing = null;
       leaving = false;
       return toast(data.error);
     }
-    if (data.session) {
-      localStorage.setItem("mafiaSession", JSON.stringify({cmd:"resume", code:data.code, key:data.session}));
-      window.history.replaceState(null, "", "/");
-    }
+    if (data.session) remember(data.session);
     if (data.state) {
       $("offline").hidden = true;
       display(data.state);
@@ -145,21 +141,71 @@ function connect(hello) {
   ws.onclose = e => {
     clearTimeout(timeout);
     if (socket !== ws) return;
-    if (leaving && e.code === 1000) {
-      mode(false);
-      return reset();
-    }
+    if (leaving && e.code === 1000) return reset();
     if (e.code === 4001) return reset("Игра уже открыта", false);
-    const resume = saved();
-    if (!resume) return reset("Сервер недоступен. Проверь сеть.");
+    if (!resumeKey) return reset("Сервер недоступен. Проверь сеть.");
     $("offline").hidden = false;
-    retry = setTimeout(() => connect(resume), 1500);
+    retry = setTimeout(() => connect({cmd:"resume", key:resumeKey}), 1500);
   };
 }
-display(null);
-if (roomCode && /^\d{5}$/.test(roomCode)) {
-  mode(true);
-  $("code").value = roomCode;
+
+async function useStableAddress(info) {
+  if (location.origin !== info.address || !info.stable) return false;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 16000);
+  const delay = setTimeout(() => {
+    $("finding").hidden = false;
+    $("skip-search").onclick = () => controller.abort();
+  }, 600);
+  try {
+    const response = await fetch(info.stable + "/network", {
+      signal:controller.signal, credentials:"omit", cache:"no-store"
+    });
+    const other = await response.json();
+    if (other.instance === info.instance) {
+      $("finding").hidden = false;
+      $("search-text").textContent = "Открываем профиль…";
+      $("skip-search").onclick = () => {
+        window.stop();
+        location.replace("/?direct");
+      };
+      location.replace(info.stable);
+      return true;
+    }
+  } catch {
+    // Если сеть не пропускает mDNS, продолжаем играть по IP.
+  } finally {
+    clearTimeout(delay);
+    clearTimeout(timeout);
+  }
+  $("finding").hidden = true;
+  toast("Вход по IP. Для переноса открой «Мой профиль».");
+  return false;
 }
-const session = saved();
-if (session && (!roomCode || roomCode === session.code)) connect(session);
+
+async function init() {
+  display(null);
+  fill();
+  $("submit").disabled = true;
+  let session;
+  try {
+    session = JSON.parse(localStorage.getItem(sessionKey));
+  } catch {
+    toast("Не удалось прочитать данные сеанса.");
+  }
+  try {
+    const info = await (await fetch("/network", {cache:"no-store"})).json();
+    if (session?.instance !== info.instance && location.search !== "?direct" &&
+        await useStableAddress(info)) return;
+    network = info;
+  } catch {
+    toast("Сервер недоступен. Повторяем подключение…");
+    setTimeout(init, 2500);
+    return;
+  }
+  if (session?.instance === network.instance && session.key) {
+    resumeKey = session.key;
+    connect({cmd:"resume", key:session.key});
+  } else $("submit").disabled = false;
+}
+init();

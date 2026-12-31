@@ -22,6 +22,10 @@ class Player:
     role: str = ""
     alive: bool = True
     online: bool = True
+    portrait: int = 0
+    wins: int = 0
+    played: int = 0
+    result: dict | None = None
 
 
 def deal(count):

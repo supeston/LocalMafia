@@ -1,5 +1,5 @@
 import logging
-from secrets import SystemRandom
+from secrets import SystemRandom, token_hex
 
 from .rules import COP, MAFIA, Invalid, Player, deal, resolve, tally, valid_target, victory
 
@@ -11,10 +11,9 @@ LABELS = dict(lobby="Сбор игроков", intro="Знакомство", day
 
 
 class Game:
-    """Синхронный автомат одной комнаты. Время передаёт сервер."""
+    """Синхронный автомат партии. Время передаёт сервер."""
 
-    def __init__(self, code):
-        self.code = code
+    def __init__(self):
         self.players = {}
         self.host = None
         self.next_id = 1
@@ -47,22 +46,29 @@ class Game:
         self.votes = {}
         self.actions = {}
         self.spent = False
-        log.info("[%s] %s", self.code, LABELS[phase])
+        log.info("%s", LABELS[phase])
 
     def add(self, name, avatar):
         if self.phase != "lobby":
             raise Invalid("Партия уже идёт. Дождись следующей.")
-        if any(p.name.casefold() == name.casefold() for p in self.players.values()):
-            raise Invalid("Такое имя уже занято.")
-        counts = [sum(p.avatar == a for p in self.players.values()) for a in range(12)]
-        if counts[avatar] > min(counts):
-            avatar = counts.index(min(counts))
         player = Player(self.next_id, name, avatar)
+        self.identify(player, name, avatar)
         self.players[player.id] = player
         self.next_id += 1
         self.elect()
-        log.info("[%s] За столом %d", self.code, len(self.players))
+        log.info("За столом %d", len(self.players))
         return player
+
+    def identify(self, player, name, avatar):
+        if self.phase != "lobby":
+            raise Invalid("Профиль можно изменить до начала партии.")
+        others = [p for p in self.players.values() if p.id != player.id]
+        if any(p.name.casefold() == name.casefold() for p in others):
+            raise Invalid("Такое имя уже занято.")
+        counts = [sum(p.avatar == i for p in others) for i in range(12)]
+        player.name = name
+        player.portrait = avatar
+        player.avatar = avatar if counts[avatar] == min(counts) else counts.index(min(counts))
 
     def elect(self):
         online = [p.id for p in self.players.values() if p.online]
@@ -76,7 +82,7 @@ class Game:
                      kind=kind, text=text, **data)
         self.history.append(event)
         self.news.append(event)
-        log.info("[%s] %s", self.code, text)
+        log.info("%s", text)
 
     def start(self, now):
         if not all(p.online for p in self.players.values()):
@@ -104,7 +110,7 @@ class Game:
                 self.execute(leaders[0], now)
             elif self.until is None:
                 self.until = self.wake = now + FINAL
-        log.debug("[%s] Голос №%s → №%s", self.code, actor.id, target.id)
+        log.debug("Голос №%s → №%s", actor.id, target.id)
 
     def execute(self, pid, now):
         self.news = []
@@ -124,11 +130,11 @@ class Game:
     def dawn(self, now):
         dead, report, used = resolve(self.living, self.actions)
         self.self_used |= used
-        log.info("[%s] Мафия завершила ход", self.code)
+        log.info("Мафия завершила ход")
         for p in self.living:
             if p.id in self.actions:
-                log.debug("[%s] Ночь %s · №%s (%s) → %s",
-                          self.code, self.round, p.id, p.role, self.actions[p.id] or "пропуск")
+                log.debug("Ночь %s · №%s (%s) → %s",
+                          self.round, p.id, p.role, self.actions[p.id] or "пропуск")
         for kind, text in report:
             self.note(kind, text)
         for pid in dead:
@@ -151,7 +157,13 @@ class Game:
         self.winner = victory(self.living)
         if self.winner:
             self.enter("end")
-            log.info("[%s] Победа · %s", self.code, self.winner)
+            match = token_hex(16)
+            for p in self.players.values():
+                won = (p.role == MAFIA) == (self.winner == MAFIA)
+                p.played += 1
+                p.wins += int(won)
+                p.result = dict(id=match, role=p.role, won=won, survived=p.alive)
+            log.info("Победа · %s", self.winner)
         elif self.next_phase == "night":
             self.night(now)
         else:

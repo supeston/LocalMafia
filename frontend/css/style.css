@@ -47,7 +47,7 @@ svg {width:20px; height:20px; fill:currentColor; flex:none; shape-rendering:cris
 :focus-visible {outline:2px solid var(--gold); outline-offset:3px}
 button:disabled {opacity:.48; cursor:default}
 button:active:not(:disabled) {transform:translateY(2px)}
-h1,h2,h3,.action,.digits,#invite,.tag {font:20px/1.25 var(--pixel); text-transform:uppercase}
+h1,h2,h3,.action,.tag {font:20px/1.25 var(--pixel); text-transform:uppercase}
 h2 {font-size:20px}
 h3 {font-size:16px; color:var(--gold); margin:20px 0 8px}
 small {color:var(--muted); font-size:13px}
@@ -146,7 +146,6 @@ input {
 }
 input::placeholder {color:#ab9fb5}
 input:focus {border-color:var(--gold); outline:none}
-#code {letter-spacing:3px; text-align:center}
 .action {
   min-height:52px;
   padding:9px 13px;
@@ -184,7 +183,6 @@ input:focus {border-color:var(--gold); outline:none}
 .back {background-position:100% 100%; border:none}
 [data-page=lobby] .city {height:34vh; opacity:.65}
 #lobby {display:flex; flex-direction:column; margin:0 auto; width:min(100%,430px); min-height:0; flex:1; padding:20px 0 8px}
-#invite,.digits {font-size:48px; letter-spacing:6px; text-align:center; margin:8px auto 20px; text-shadow:0 4px #8a253e,0 0 14px var(--ink)}
 #roster {margin-top:6px; overflow:auto; flex:1; min-height:0}
 .guest,.ballot {gap:12px; padding:8px; background:#1d192dd9; border-bottom:2px solid var(--ink)}
 .guest .face,.ballot .face {width:46px; height:46px; border:0}
@@ -192,7 +190,7 @@ input:focus {border-color:var(--gold); outline:none}
 .guest svg,.guest svg+small,.ballot svg {color:var(--gold)}
 .online {width:7px; height:7px; background:var(--green); margin-right:8px}
 #waiting {color:var(--muted); text-align:center; padding:10px 0 14px; font-size:15px}
-#leave {margin-top:9px}
+.lobby-links {margin-top:9px}
 .overlay {
   position:fixed; inset:0;
   background:#090713e8;
@@ -252,7 +250,6 @@ input:focus {border-color:var(--gold); outline:none}
   form {margin:22px 0 8px; gap:12px}
   .action {min-height:46px; font-size:16px}
   #lobby {padding-top:0}
-  #invite {font-size:36px; margin-bottom:10px}
   .identity,#portrait .face {height:54px}
   #portrait .face {width:54px}
 }

@@ -11,7 +11,6 @@ from .rules import Invalid
 from .view import snapshot
 
 log = logging.getLogger("mafia")
-rooms = {}
 
 
 def clean_name(value):
@@ -40,11 +39,11 @@ class Link:
         self.out.put_nowait(packet)
 
 
-class Room:
+class Table:
     """Команды и таймеры выполняются в одном цикле без await внутри ходов."""
 
-    def __init__(self, code):
-        self.game = Game(code)
+    def __init__(self):
+        self.game = Game()
         self.links = {}
         self.empty_since = None
 
@@ -56,7 +55,7 @@ class Room:
     def attach(self, hello, now):
         g = self.game
         self.tick(now)
-        if hello["cmd"] == "resume":
+        if hello.get("cmd") == "resume":
             key = hello.get("key")
             old = self.links.get(key) if isinstance(key, str) else None
             if not old:
@@ -64,16 +63,19 @@ class Room:
             old.put({"replaced": True})
             p = g.players[old.pid]
             p.online = True
-        else:
-            avatar = hello.get("avatar", 0)
-            if type(avatar) is not int or not 0 <= avatar < 12:
-                raise Invalid("Выбери портрет.")
-            p = g.add(clean_name(hello.get("name")), avatar)
+        elif hello.get("cmd") == "join":
+            wins, played = hello.get("wins", 0), hello.get("played", 0)
+            if type(wins) is not int or type(played) is not int or not 0 <= wins <= played <= 1000000:
+                raise Invalid("Некорректная статистика.")
+            p = g.add(*identity(hello))
+            p.wins, p.played = wins, played
             key = secrets.token_urlsafe(32)
+        else:
+            raise Invalid("Введи имя, чтобы сесть за стол.")
         self.empty_since = None
         link = self.links[key] = Link(key, p.id)
         g.elect()
-        link.put({"session": key, "code": g.code})
+        link.put({"session": key})
         self.broadcast(now)
         return link
 
@@ -103,6 +105,10 @@ class Room:
         if cmd == "leave" and g.phase in ("lobby", "end"):
             self.detach(link, now, True)
             return False
+        if cmd == "profile":
+            g.identify(g.players[link.pid], *identity(message))
+            self.broadcast(now)
+            return True
         target = message.get("target")
         if target is not None and type(target) is not int:
             raise Invalid("Неверная цель.")
@@ -111,6 +117,11 @@ class Room:
         return True
 
     def tick(self, now):
+        if self.empty_since is not None and now - self.empty_since >= 3600:
+            self.game = Game()
+            self.links.clear()
+            self.empty_since = None
+            return
         changed = self.game.expire(now)
         if self.game.phase == "lobby":
             for key, link in list(self.links.items()):
@@ -118,35 +129,21 @@ class Room:
                     del self.links[key]
                     del self.game.players[link.pid]
                     changed = True
+        if not self.links and self.game.phase != "lobby":
+            self.game.reset()
         if changed:
             self.game.elect()
             self.broadcast(now)
 
 
-def connect(hello, now):
-    cmd = hello.get("cmd")
-    if cmd == "create":
-        while True:
-            code = str(10000 + secrets.randbelow(90000))
-            if code not in rooms:
-                break
-        room = Room(code)
-        link = room.attach(hello, now)
-        rooms[code] = room
-        return room, link
-    code = hello.get("code")
-    if cmd not in ("join", "resume") or not isinstance(code, str) or code not in rooms:
-        raise Invalid("Комната не найдена. Проверь код.")
-    room = rooms[code]
-    return room, room.attach(hello, now)
+def identity(message):
+    avatar = message.get("avatar", 0)
+    if type(avatar) is not int or not 0 <= avatar < 12:
+        raise Invalid("Выбери портрет.")
+    return clean_name(message.get("name")), avatar
 
 
-async def clock():
+async def clock(table):
     while True:
-        now = time.monotonic()
-        for code, room in list(rooms.items()):
-            if not room.links or (room.empty_since is not None and now - room.empty_since >= 3600):
-                del rooms[code]
-            else:
-                room.tick(now)
+        table.tick(time.monotonic())
         await asyncio.sleep(0.15)

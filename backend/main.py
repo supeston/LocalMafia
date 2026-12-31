@@ -2,18 +2,18 @@ import asyncio
 import io
 import json
 import logging
-import os
+import secrets
 import time
 from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 
 import qrcode
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from fastapi.responses import Response
+from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from qrcode.image.svg import SvgPathImage
 
-from .rooms import Invalid, clock, connect
+from .table import Invalid, Table, clock
 
 log = logging.getLogger("mafia")
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,7 +21,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @asynccontextmanager
 async def lifespan(_):
-    task = asyncio.create_task(clock())
+    app.state.table = Table()
+    app.state.instance = secrets.token_hex(16)
+    task = asyncio.create_task(clock(app.state.table))
     try:
         yield
     finally:
@@ -33,13 +35,21 @@ async def lifespan(_):
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 
 
-@app.get("/invite/{code}")
-def invite(code: str):
-    if not (code == "home" or (len(code) == 5 and code.isascii() and code.isdigit())):
-        return Response(status_code=404)
-    url = os.environ.get("MAFIA_URL", "http://localhost:8000")
-    if code != "home":
-        url += "/?room=" + code
+app.state.address = "http://localhost:8000"
+app.state.stable = None
+
+
+@app.get("/network")
+async def network():
+    return JSONResponse({"instance": app.state.instance, "stable": app.state.stable,
+                         "address": app.state.address},
+                        headers={"Access-Control-Allow-Origin": app.state.address,
+                                 "Cache-Control": "no-store"})
+
+
+@app.get("/invite")
+def invite():
+    url = app.state.address
     output = io.BytesIO()
     qrcode.make(url, image_factory=SvgPathImage).save(output)
     return Response(output.getvalue(), media_type="image/svg+xml")
@@ -70,7 +80,7 @@ async def writer(ws, link):
             return
 
 
-async def receive(ws, room, link):
+async def receive(ws, table, link):
     credits, last = 30.0, time.monotonic()
     while True:
         try:
@@ -81,12 +91,12 @@ async def receive(ws, room, link):
             if credits < 0:
                 await ws.close(1008)
                 return
-            if not room.dispatch(link, data, now):
+            if not table.dispatch(link, data, now):
                 await ws.close(1000)
                 return
         except Invalid as exc:
             link.put({"error": str(exc)})
-            log.debug("[%s] №%s · %s", room.game.code, link.pid, exc)
+            log.debug("№%s · %s", link.pid, exc)
 
 
 @app.websocket("/ws")
@@ -99,22 +109,23 @@ async def socket_endpoint(ws: WebSocket):
     await ws.accept()
     try:
         hello = await asyncio.wait_for(read(ws), 10)
-        room, link = connect(hello, time.monotonic())
+        table = app.state.table
+        link = table.attach(hello, time.monotonic())
     except Invalid as exc:
         await ws.send_json({"fatal": str(exc)})
         await ws.close(1008)
         return
     except (WebSocketDisconnect, asyncio.TimeoutError):
         return
-    tasks = [asyncio.create_task(writer(ws, link)), asyncio.create_task(receive(ws, room, link))]
+    tasks = [asyncio.create_task(writer(ws, link)), asyncio.create_task(receive(ws, table, link))]
     try:
         done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
         for task in done:
             task.result()
     except (WebSocketDisconnect, OSError, asyncio.TimeoutError):
-        log.debug("[%s] №%s · Соединение закрыто", room.game.code, link.pid)
+        log.debug("№%s · Соединение закрыто", link.pid)
     finally:
-        room.detach(link, time.monotonic())
+        table.detach(link, time.monotonic())
         for task in tasks:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
@@ -123,10 +134,10 @@ async def socket_endpoint(ws: WebSocket):
 @app.middleware("http")
 async def headers(request, call_next):
     response = await call_next(request)
-    response.headers["Cache-Control"] = "no-cache"
+    response.headers.setdefault("Cache-Control", "no-cache")
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Content-Security-Policy"] = (
-        "default-src 'self'; connect-src 'self' ws: wss:; style-src 'self' 'unsafe-inline'; "
+        "default-src 'self'; connect-src 'self' http://localmafia.local:* ws: wss:; style-src 'self' 'unsafe-inline'; "
         "object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
     )
     return response

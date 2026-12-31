@@ -1,17 +1,17 @@
 import unittest
 
 from backend.game import Invalid
-from backend.rooms import Room, clean_name
+from backend.table import Table, clean_name
 from backend.rules import CIVIL, COP, DOCTOR, MAFIA, SEDUCTRESS
 
 
-def join(room, i):
-    return room.attach(dict(cmd="join", name=f"Игрок-{i}", avatar=0), 0)
+def join(table, i):
+    return table.attach(dict(cmd="join", name=f"Игрок-{i}", avatar=0), 0)
 
 
-class Rooms(unittest.TestCase):
+class Tables(unittest.TestCase):
     def setUp(self):
-        self.r = Room("34567")
+        self.r = Table()
         self.g = self.r.game
         self.links = [join(self.r, i) for i in range(1, 8)]
 
@@ -70,8 +70,8 @@ class Rooms(unittest.TestCase):
             self.send(1, "choose", 6, turn=self.g.turn-1)
         self.assertEqual(self.g.actions, {})
 
-    def test_connections_and_rooms(self):
-        other = Room("88888")
+    def test_connections_and_independent_servers(self):
+        other = Table()
         join(other, 1)
         self.assertEqual(len(other.game.players), 1)
         self.assertEqual(len(set(p.avatar for p in self.g.living)), 7)

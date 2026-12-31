@@ -1,0 +1,63 @@
+#lobby .tag {margin:clamp(24px,7vh,70px) auto 24px}
+#lobby #ranking {color:var(--gold)}
+#lobby .between {text-shadow:0 2px 4px var(--ink)}
+.mine {box-shadow:inset 3px 0 #ffcd88; background:#372536}
+.address {display:block; text-align:center; padding:2px}
+#finding {background:#0b0915ed; text-align:center}
+#finding h2 {margin-bottom:22px; color:var(--gold)}
+#skip-search {width:100%; padding:12px 18px; font:600 16px "Segoe UI",sans-serif; text-transform:none}
+#content .player-head {display:flex; align-items:center; gap:14px; margin-bottom:14px}
+#content .player-head strong {margin:0; font-size:20px; line-height:1.15}
+.player-head .link {color:var(--gold); min-height:34px; margin-top:2px}
+.player-head .face {width:64px; height:64px; box-shadow:3px 3px #543647}
+.edit-name {margin:0 0 16px}
+.note {display:block; margin-top:12px; line-height:1.4}
+.player-head .transfer {margin:0 0 0 auto; flex:none; flex-direction:column; gap:4px; font-size:12px}
+.player-head .transfer svg {width:20px}
+.player-head>div {min-width:0; overflow-wrap:anywhere}
+.totals {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  text-align:center;
+  background:var(--panel);
+  border:1px solid #473751;
+  padding:12px 0;
+}
+.totals div+div {border-left:1px solid #473751}
+.totals b {display:block; font:20px var(--pixel); margin-bottom:4px}
+.totals small {display:block; font-size:12px}
+.totals div:nth-child(2) b,.role-row b:nth-child(3) {color:var(--green)}
+.totals div:last-child b,.role-row b:last-child {color:#ff8f93}
+.rate {margin:12px 0 6px; color:var(--gold); font-size:14px}
+.bar {height:6px; margin-bottom:12px; background:#39304b; position:relative}
+.bar i {display:block; height:100%; background:var(--green)}
+.bar:after {content:""; position:absolute; inset:0; background:repeating-linear-gradient(90deg,transparent 0 calc(5% - 2px),#171323 calc(5% - 2px) 5%)}
+.role-row {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 13% 16% 17%;
+  align-items:center;
+  text-align:center;
+  gap:0;
+  min-height:41px;
+  border-bottom:1px solid #352c44;
+  font-size:14px;
+}
+.role-row.labels {font-size:12px; color:var(--muted); min-height:28px}
+.role-row>:first-child {display:flex; align-items:center; text-align:left; gap:7px}
+.role-row .card {width:22px; height:33px; border:1px solid #816253}
+.role-row b {font:14px var(--pixel)}
+.rank>span:first-child,.rank>svg:first-child {width:20px; text-align:center; color:var(--gold)}
+.rank .face {width:36px; height:36px}
+.rank strong {font-size:15px}
+.rank {gap:8px}
+@media(max-width:390px) {
+  .role-row {font-size:13px}
+  .role-row.labels {font-size:11px}
+  .role-row .card {width:20px; height:30px}
+  #content .player-head strong {font-size:18px}
+  #lobby .tag {margin:32px auto 20px}
+}
+@media(max-width:340px) {
+  .role-row .card {display:none}
+  .role-row {font-size:12px}
+}

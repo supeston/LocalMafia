@@ -28,7 +28,7 @@ const heading = str => node("h3", "", str);
 $("rules").onclick = () => {
   const content = panel("Как играть");
   content.append(heading("За одним столом"), text(
-    "От трёх игроков. Подключитесь к одной сети Wi-Fi. Один создаёт комнату, остальные сканируют код приглашения или вводят пять цифр. Ведущий тоже играет."
+    "От трёх игроков. Подключитесь к одной сети Wi-Fi. Откройте игру и введите имена. Кто первым сел за стол, тот и ведёт игру. Ведущий тоже получает роль."
   ), heading("Роли"));
   roles.forEach((role, i) => {
     const row = node("div", "rule");
@@ -53,13 +53,15 @@ $("rules").onclick = () => {
   );
 };
 
-export function invitation(code) {
-  const box = panel(code ? "Приглашение" : "Подключение");
+export function invitation(network) {
+  if (!network) return;
+  const box = panel("Подключение");
   const img = node("img", "qr");
-  img.alt = "Код для камеры телефона";
-  img.src = "/invite/" + (code || "home");
-  box.append(text("Подключись к той же сети Wi-Fi и наведи камеру телефона на код."), img);
-  if (code) box.append(node("h2", "digits", code));
+  img.alt = "Ссылка для камеры телефона";
+  img.src = "/invite";
+  box.append(text("Подключись к той же сети Wi-Fi и наведи камеру телефона на изображение."), img);
+  if (network.stable) box.append(node("strong", "address", network.stable));
+  box.append(node("small", "address", network.address));
 }
 export function breakdown(s, container, data) {
   const find = id => s.players.find(p => p.id === +id);
@@ -120,6 +122,6 @@ export function showReport(s) {
 }
 export function confirmRestart(send) {
   const box = panel("Прервать партию?");
-  box.append(text("Кто-то потерял связь. Можно дождаться возвращения игрока или вернуться в комнату. Ходы и роли будут сброшены."),
-    button("Вернуться в комнату", () => { close(); send("restart"); }, "action primary"));
+  box.append(text("Кто-то потерял связь. Можно дождаться возвращения игрока или вернуться к сбору игроков. Прерванная партия не войдёт в статистику."),
+    button("Завершить без зачёта", () => { close(); send("restart"); }, "action primary"));
 }

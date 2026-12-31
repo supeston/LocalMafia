@@ -11,6 +11,7 @@ export function set(element, ...items) {
 }
 
 const paths = {
+  person: "M6 1h4v1h1v5h-1v1H6V7H5V2h1zM4 9h8v1h2v2h1v3H1v-3h1v-2h2z",
   book: "M1 2h5v1h4V2h5v12h-5v1H6v-1H1zm2 2v8h3v1h1V5H6V4zm10 0h-3v1H9v8h1v-1h3z",
   plus: "M7 2h2v5h5v2H9v5H7V9H2V7h5z",
   door: "M8 1h7v14H8v-2h5V3H8zM0 7h6V4h1v1h1v1h1v1h1v2H9v1H8v1H7v1H6V9H0z",
@@ -69,7 +70,12 @@ export function toast(str) {
   timeout = setTimeout(() => $("toast").hidden = true, 3000);
 }
 let context;
-let muted = localStorage.getItem("mute") === "1";
+let muted = false;
+try {
+  muted = localStorage.getItem("mute") === "1";
+} catch {
+  toast("Браузер ограничил доступ к хранилищу.");
+}
 const refresh = () => {
   set($("sound"), icon(muted ? "mute" : "volume"));
   $("sound").setAttribute("aria-pressed", String(!muted));
@@ -102,7 +108,11 @@ document.addEventListener("click", e => {
 }, true);
 $("sound").onclick = () => {
   muted = !muted;
-  localStorage.setItem("mute", muted ? "1" : "0");
+  try {
+    localStorage.setItem("mute", muted ? "1" : "0");
+  } catch {
+    toast("Настройка звука действует до закрытия вкладки.");
+  }
   refresh();
   if (!muted) sound("tap");
 };

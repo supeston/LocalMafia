@@ -34,7 +34,7 @@ def setup_log():
 
 
 def dependencies():
-    modules = ("fastapi", "uvicorn", "websockets", "qrcode")
+    modules = ("fastapi", "uvicorn", "websockets", "qrcode", "zeroconf")
     if getattr(sys, "frozen", False) or all(importlib.util.find_spec(m) for m in modules):
         return
     import venv
@@ -72,22 +72,28 @@ def start():
     dependencies()
     import uvicorn
     from backend.main import app
+    from backend.network import announce
 
     ip = str(args.ip or address())
     with socket.socket() as sock:
         sock.bind(("0.0.0.0", args.port))
         port = sock.getsockname()[1]
-        url = os.environ["MAFIA_URL"] = f"http://{ip}:{port}"
+        url = app.state.address = f"http://{ip}:{port}"
         print(f"\n  МАФИЯ  ·  Телефоны в той же сети Wi-Fi\n  {url}")
         if ip == "127.0.0.1":
             print("  Локальная сеть не найдена. Укажи --ip для телефонов.")
         print(f"  Журнал  {LOG}\n  Остановить  Ctrl+C\n", flush=True)
-        if not args.no_browser:
-            threading.Timer(1, webbrowser.open, args=(f"http://127.0.0.1:{port}",)).start()
+
         config = uvicorn.Config(app, log_config=None, access_log=False, ws="auto",
                                 ws_max_size=4096, ws_ping_interval=12, ws_ping_timeout=12,
                                 proxy_headers=False, loop="asyncio", http="h11")
-        uvicorn.Server(config).run(sockets=[sock])
+        with announce(ip, port) as stable:
+            app.state.stable = stable
+            if stable:
+                print(f"  Адрес для профиля  {stable}\n", flush=True)
+            if not args.no_browser:
+                threading.Timer(1, webbrowser.open, args=(f"http://127.0.0.1:{port}",)).start()
+            uvicorn.Server(config).run(sockets=[sock])
 
 
 if __name__ == "__main__":

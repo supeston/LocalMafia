@@ -9,13 +9,14 @@
   <link rel="preload" href="/assets/mafia.woff2" as="font" crossorigin>
   <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="/css/table.css">
+  <link rel="stylesheet" href="/css/profile.css">
 </head>
 <body>
   <div class="city"></div>
   <div id="app">
     <header>
       <button class="utility" id="rules"><i data-icon="book"></i>Правила</button>
-      <button class="utility" id="room" hidden></button>
+      <button class="utility" id="menu" hidden></button>
       <button class="utility" id="sound" aria-label="Звук"></button>
     </header>
     <main id="home">
@@ -29,22 +30,22 @@
           <input id="name" placeholder="Твой псевдоним" maxlength="20" required
                  aria-label="Твой псевдоним" autocomplete="off" spellcheck="false">
         </div>
-        <input id="code" hidden placeholder="Код комнаты" inputmode="numeric"
-               maxlength="5" pattern="[0-9]{5}" aria-label="Код комнаты" autocomplete="off">
-        <button class="action primary" id="submit"><i data-icon="plus"></i>Создать комнату</button>
-        <button type="button" class="action" id="join"><i data-icon="door"></i>Войти по коду</button>
+        <button class="action primary" id="submit"><i data-icon="play"></i>Сесть за стол</button>
+        <button type="button" class="action" id="my-profile"><i data-icon="person"></i>Мой профиль</button>
       </form>
       <button id="network" class="link"><i data-icon="qr"></i>Подключить телефоны</button>
     </main>
     <main id="lobby" hidden>
-      <div class="tag"><span></span>Код комнаты<span></span></div>
-      <button id="invite" aria-label="Показать приглашение"></button>
-      <div class="between"><h2 id="count"></h2><button class="link" id="share">
-        <i data-icon="qr"></i>Пригласить</button></div>
+      <div class="tag"><span></span>За одним столом<span></span></div>
+      <div class="between"><h2 id="count"></h2><button class="link" id="ranking">
+        <i data-icon="crown"></i>Топ побед</button></div>
       <div id="roster"></div>
       <p id="waiting"></p>
       <button id="start" class="action primary"><i data-icon="play"></i>Начать игру</button>
-      <button class="link" id="leave">Выйти из комнаты</button>
+      <div class="between lobby-links">
+        <button class="link" id="share"><i data-icon="qr"></i>Пригласить</button>
+        <button class="link" id="leave"><i data-icon="door"></i>Выйти</button>
+      </div>
     </main>
     <main id="game" hidden>
       <div class="phase">
@@ -64,6 +65,12 @@
         <button id="history"><i data-icon="log"></i>Журнал</button>
       </footer>
     </main>
+  </div>
+  <div id="finding" class="overlay" hidden>
+    <div>
+      <h2 id="search-text">Ищем профиль…</h2>
+      <button class="action" id="skip-search">Сразу войти по IP</button>
+    </div>
   </div>
   <div id="popup" class="overlay" hidden>
     <section role="dialog" aria-modal="true" aria-labelledby="caption">

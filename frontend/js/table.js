@@ -245,7 +245,7 @@ export function render(s, dispatch) {
     details(s);
     $("content").scrollTop = scroll;
   }
-  $("room").onclick = () => {
+  $("menu").onclick = () => {
     details(current);
     if (host() && current.phase !== "end" && live().some(p => !p.online)) {
       $("content").append(button("Прервать партию", () => confirmRestart(send)));

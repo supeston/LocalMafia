@@ -8,7 +8,7 @@ from backend.view import snapshot
 
 
 def make(*roles):
-    g = Game("12345")
+    g = Game()
     for i, role in enumerate(roles):
         g.add(f"Гость {i+1}", i % 12).role = role
     g.round = 1
