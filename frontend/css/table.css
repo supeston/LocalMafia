@@ -1,0 +1,186 @@
+[data-page=game] .city {height:30%; opacity:.25; background-position:center 45%}
+[data-page=game] #app {padding-left:12px; padding-right:12px}
+[data-page=game] header {min-height:54px}
+[data-page=game] .utility {border:none; box-shadow:none; background:#110d21b8}
+[data-page=game] #room {font:14px var(--pixel); color:var(--gold)}
+#game {display:flex; flex-direction:column; flex:1; min-height:0; padding:2px 0 8px}
+.phase {display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:4px; min-height:38px}
+.phase>* {text-align:center}
+#round {color:var(--muted); font-size:14px}
+#phase {font-size:clamp(15px,4.3vw,21px); color:var(--milk); text-shadow:0 2px #4a2646}
+#clock {color:var(--gold); font:16px var(--pixel)}
+#clock.urgent {color:#ff787f}
+#board {
+  position:relative;
+  width:100%;
+  flex:1;
+  min-height:0;
+  max-width:510px;
+  max-height:610px;
+  margin:auto;
+  --w:68px;
+  --pic:54px;
+  --space:54px;
+}
+#felt {
+  position:absolute;
+  inset:var(--space) calc(var(--w) / 2);
+  border-radius:50%;
+  border:4px solid #342132;
+  box-shadow:0 0 0 2px #986148,0 0 0 6px #5d3840,0 0 0 9px #2c1928,0 7px 0 8px #080611,
+             inset 0 0 0 3px #48384c,inset 0 0 36px #0a0b1cd6;
+  background:radial-gradient(#453650,#2f243e);
+}
+#felt:before,#felt:after {
+  content:"";
+  position:absolute;
+  inset:12px;
+  border:1px dashed #d7a97773;
+  border-radius:50%;
+}
+#felt:after {
+  inset:18px;
+  border:1px solid #d7a9773d;
+  background:repeating-linear-gradient(45deg,#110d220d 0 2px, transparent 2px 5px);
+}
+[data-phase=night] #felt,[data-phase=intro] #felt {
+  background:radial-gradient(#2b2b4e,#1b1b36);
+  border-color:#221932;
+  box-shadow:0 0 0 2px #72546c,0 0 0 6px #38243d,0 0 0 9px #211428,0 7px 0 8px #080611,
+             inset 0 0 0 3px #403253,inset 0 0 36px #0a0b1cd6;
+}
+#center {
+  position:absolute;
+  width:106px;
+  height:78px;
+  left:calc(50% - 53px);
+  top:calc(50% - 39px);
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+  color:var(--gold);
+  font-weight:bold;
+  font-size:14px;
+}
+#center svg {width:30px; height:30px; filter:drop-shadow(0 3px #110c24)}
+#seats {
+  position:absolute;
+  inset:var(--space) calc(var(--w) / 2);
+  pointer-events:none;
+}
+.seat {
+  position:absolute;
+  pointer-events:auto;
+  width:var(--w);
+  flex-direction:column;
+  gap:0;
+  transform:translate(-50%,-50%);
+  padding-top:3px;
+  min-height:calc(var(--pic) + 41px);
+  justify-content:flex-start;
+  --edge:#b19aa6;
+}
+.seat:active:not(:disabled) {transform:translate(-50%,-50%) scale(.95)}
+.seat>.face {
+  width:var(--pic);
+  height:var(--pic);
+  border:2px solid var(--edge);
+  box-shadow:0 0 0 2px #100d1a,0 4px 0 #100d1a;
+  position:relative;
+}
+.name {
+  margin-top:4px;
+  background:#100d1af0;
+  padding:1px 3px 2px;
+  max-width:100%;
+  color:var(--milk);
+  font:600 13px/16px "Segoe UI",Arial,sans-serif;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.tagline {display:flex; align-items:center; min-height:16px; color:var(--gold); font-size:11px; white-space:nowrap}
+.tagline .face {height:19px; width:19px; border:1px solid var(--milk); margin:0 -1px}
+.flags,.markers {
+  position:absolute;
+  min-width:18px;
+  height:18px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font:bold 12px Arial,sans-serif;
+  background:var(--edge);
+  color:var(--ink);
+  top:-6px; left:-7px;
+  border:1px solid #0c0714;
+}
+.markers {left:auto; right:-7px; top:-7px; background:var(--milk); height:21px; min-width:21px}
+.flags:empty,.markers:empty {display:none}
+.flags svg,.markers svg {width:14px; height:14px}
+.total {font:14px var(--pixel)}
+.self {--edge:var(--gold)}
+.self .name {color:var(--gold)}
+.ally {--edge:#ff646d}
+.ally .tagline,.ally .name {color:#ff9297}
+.lost>.face,.dead>.face {filter:grayscale(1) brightness(.64)}
+.dead .name {text-decoration:line-through; color:var(--muted)}
+.speaking,.picked {--edge:var(--green)}
+.picked .markers {background:var(--green)}
+.speaking>.face {filter:none; animation:pulse 1.3s infinite steps(3)}
+.speaking .name {color:var(--green); text-decoration:none}
+.leader>.face {box-shadow:0 0 0 3px var(--red),0 0 14px #ff405880}
+.leader .markers {background:#f3394b; color:white}
+.compact {--pic:46px!important; --w:62px!important; --space:48px!important}
+.grid #felt,.grid #center {display:none}
+.grid #seats {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(64px,1fr));
+  grid-auto-rows:90px;
+  justify-items:center;
+  position:absolute;
+  inset:0 0 92px;
+  overflow:auto;
+  padding:6px 0;
+  pointer-events:auto;
+}
+.grid .seat,.grid .seat:active:not(:disabled) {transform:none; position:static}
+.grid .pinned,.grid .pinned:active:not(:disabled) {
+  position:absolute;
+  bottom:0;
+  padding-top:7px;
+  width:100%;
+  border-top:1px solid var(--stroke);
+}
+.tagline.long {max-width:100%; overflow:hidden; text-overflow:ellipsis; display:block}
+.grid .pinned .tagline.long {max-width:none}
+#status {text-align:center; margin:2px auto 6px; width:100%; min-height:46px}
+#status strong,#status span {display:block; overflow:hidden; text-overflow:ellipsis}
+#status strong {font-size:17px; white-space:nowrap; color:var(--milk)}
+#status span {font-size:14px; line-height:18px; color:#cec4d1; overflow-wrap:anywhere}
+#actions {display:flex; gap:10px; padding-bottom:12px}
+#actions:empty {padding:0}
+#actions button {flex:1; font-size:16px; padding:6px; min-height:46px}
+#actions button:not(:only-child) {font:600 15px/1.15 "Segoe UI",Arial,sans-serif; text-transform:none; letter-spacing:0}
+footer {padding:5px 8px 0; border-top:1px solid #362841}
+footer button {height:52px; font-size:15px; color:#e7dceb}
+#hold {touch-action:none}
+#hold .card {width:32px; height:48px}
+footer svg {color:var(--gold)}
+#peek {flex-direction:column; gap:18px; text-align:center; pointer-events:none; background:#0b0915fc}
+#peek .card {width:160px; height:240px; box-shadow:0 0 0 4px #442840}
+#peek h2 {font-size:clamp(18px,5vw,24px); color:var(--gold)}
+#peek p {max-width:350px; padding:0 12px}
+@keyframes pulse {50% {box-shadow:0 0 0 4px #6ee4c148}}
+@media (max-height:710px), (max-width:375px) {
+  #board {--pic:46px; --w:64px; --space:47px}
+  #board.compact {--pic:40px!important; --w:58px!important; --space:44px!important}
+  .compact .name {font-size:12px}
+  .compact .tagline .face {width:16px; height:16px}
+  #actions button {min-height:43px}
+  [data-page=game] header {min-height:46px}
+  .phase {min-height:32px}
+  #status strong {font-size:16px}
+  #status span {font-size:13px}
+  #status {min-height:40px}
+  #clock {font-size:14px}
+  #center {font-size:13px}
+  #center svg {width:24px; height:24px}
+}

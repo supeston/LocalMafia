@@ -1,7 +1,10 @@
 __pycache__/
-*.pyc
+*.py[cod]
+*.log*
+.venv/
+.pytest_cache/
 .vscode/
 .idea/
-.git/
-.antigravity/
-.gemini/
+build/
+dist/
+*.spec

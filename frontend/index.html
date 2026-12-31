@@ -1,1 +1,82 @@
-<!DOCTYPE html> <html lang="ru"> <head> <meta charset="UTF-8"> <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"> <meta name="theme-color" id="meta-theme-color" content="#ffffff"> <title>Mafia Cinematic 2D</title> <link rel="stylesheet" href="/static/css/style.css"> <link rel="stylesheet" href="/static/css/layout.css"> <link rel="stylesheet" href="/static/css/animations.css"> <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet"> </head> <body> <div id="flash-bg"></div> <div id="screen-welcome" class="screen"> <h1 class="fade-in-text">Привет</h1> </div> <div id="screen-rules" class="screen"> <h1>Правила игры</h1> <div class="rules-content" id="rules-content"> <p>Добро пожаловать в Мафию.</p> <p>Здесь будут правила игры...</p> <p>Мирные жители должны вычислить мафию.</p> <p>Мафия убивает мирных по ночам.</p> <p>Комиссар проверяет роли.</p> <p>Доктор спасает от смерти.</p> </div> <button class="action-btn primary" id="rules-btn">Продолжить</button> </div> <div id="screen-login" class="screen"> <h1>Ваше имя</h1> <input type="text" id="username-input" placeholder="ИМЯ" maxlength="15" autocomplete="off"> <button class="action-btn primary" id="join-btn">Присоединиться</button> </div> <div id="screen-lobby" class="screen"> <h1>Лобби</h1> <div class="card"> <div id="lobby-list" class="list-container"></div> </div> <button class="action-btn primary" id="start-btn" style="display: none;">Начать игру</button> </div> <div id="screen-game" class="screen"> <div class="top-bar"> <div class="phase-title" id="phase-title">ЛОББИ</div> <div class="timer" id="timer">--:--</div> </div> <div class="story-container" id="story-container"></div> <div id="big-hint"></div> <button id="skip-action-btn" class="action-btn" style="display: none; margin: 10px auto; max-width: 260px; padding: 12px; font-size: 16px; border: 2px solid var(--accent-dark); border-radius: 6px;"></button> <div class="game-container" id="game-container" style="display: none;"> <div class="table" id="table"></div> </div> <div id="role-display" class="role-display" style="display: none;"></div> </div> <div id="screen-gameover" class="screen"> <h1 id="go-winner">Победили</h1> <div class="card"> <div id="go-stats" class="list-container"></div> </div> <button id="restart-btn" class="action-btn primary" style="margin-top: 20px;" disabled>Переиграть</button> </div> <div class="popup-message" id="popup-message"></div> <script src="/static/js/audio.js"></script> <script src="/static/js/animator.js"></script> <script src="/static/js/ui.js"></script> <script src="/static/js/socket.js"></script> <script src="/static/js/main.js"></script> </body> </html>
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0b0915">
+  <title>Мафия · За одним столом</title>
+  <link rel="icon" href="/assets/hat.svg">
+  <link rel="preload" href="/assets/mafia.woff2" as="font" crossorigin>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/table.css">
+</head>
+<body>
+  <div class="city"></div>
+  <div id="app">
+    <header>
+      <button class="utility" id="rules"><i data-icon="book"></i>Правила</button>
+      <button class="utility" id="room" hidden></button>
+      <button class="utility" id="sound" aria-label="Звук"></button>
+    </header>
+    <main id="home">
+      <h1>Мафия</h1>
+      <div class="tag"><span></span>За одним столом<span></span></div>
+      <form id="profile">
+        <div class="identity">
+          <button type="button" id="portrait" aria-label="Выбрать портрет">
+            <span class="face"></span><i data-icon="edit"></i>
+          </button>
+          <input id="name" placeholder="Твой псевдоним" maxlength="20" required
+                 aria-label="Твой псевдоним" autocomplete="off" spellcheck="false">
+        </div>
+        <input id="code" hidden placeholder="Код комнаты" inputmode="numeric"
+               maxlength="5" pattern="[0-9]{5}" aria-label="Код комнаты" autocomplete="off">
+        <button class="action primary" id="submit"><i data-icon="plus"></i>Создать комнату</button>
+        <button type="button" class="action" id="join"><i data-icon="door"></i>Войти по коду</button>
+      </form>
+      <button id="network" class="link"><i data-icon="qr"></i>Подключить телефоны</button>
+    </main>
+    <main id="lobby" hidden>
+      <div class="tag"><span></span>Код комнаты<span></span></div>
+      <button id="invite" aria-label="Показать приглашение"></button>
+      <div class="between"><h2 id="count"></h2><button class="link" id="share">
+        <i data-icon="qr"></i>Пригласить</button></div>
+      <div id="roster"></div>
+      <p id="waiting"></p>
+      <button id="start" class="action primary"><i data-icon="play"></i>Начать игру</button>
+      <button class="link" id="leave">Выйти из комнаты</button>
+    </main>
+    <main id="game" hidden>
+      <div class="phase">
+        <div id="round"></div>
+        <h2 id="phase"></h2>
+        <div id="clock"></div>
+      </div>
+      <section id="board">
+        <div id="felt"></div>
+        <button id="center"></button>
+        <div id="seats"></div>
+      </section>
+      <div id="status" aria-live="polite"></div>
+      <div id="actions"></div>
+      <footer>
+        <button id="hold"><span class="card back"></span>Зажми карту</button>
+        <button id="history"><i data-icon="log"></i>Журнал</button>
+      </footer>
+    </main>
+  </div>
+  <div id="popup" class="overlay" hidden>
+    <section role="dialog" aria-modal="true" aria-labelledby="caption">
+      <div class="between">
+        <h2 id="caption"></h2>
+        <button id="close" aria-label="Закрыть"><i data-icon="close"></i></button>
+      </div>
+      <div id="content"></div>
+    </section>
+  </div>
+  <div id="peek" class="overlay" hidden></div>
+  <div id="toast" role="status" hidden></div>
+  <div id="offline" class="overlay" hidden>Возвращаемся за стол…</div>
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>
