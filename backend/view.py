@@ -36,6 +36,9 @@ def snapshot(game, pid, now):
         state.update(choice=game.actions.get(pid), targets=targets, team=team)
         if me.role == DOCTOR:
             state["selfUsed"] = game.self_used
+    if game.phase == "day":
+        state["needed"] = len(game.participants) // 2 + 1
     if voting:
+        state["expected"] = len(game.participants.union(game.votes))
         state.update(votes=game.votes.copy(), totals=totals, leaders=leaders, spent=game.spent)
     return state

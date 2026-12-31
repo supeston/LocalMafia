@@ -123,7 +123,7 @@ function actions(s) {
     line(allies.length ? "Свои · " + allies.map(p => p.name).join(", ") : "Ночь знакомства",
          "Зажми карту и запомни роль. Ходов пока нет.");
   } else if (s.phase === "day") {
-    const need = Math.floor(live().length / 2) + 1;
+    const need = s.needed;
     line("Обсудите подозрения", "Готовы " + s.ready.length + " из " + need + " нужных");
     const ready = s.ready.includes(s.me);
     main(ready ? "Отменить" : "Готов голосовать", ready ? "unready" : "ready");
@@ -133,7 +133,7 @@ function actions(s) {
     const candidate = s.leaders.length ? get(s.leaders[0]).name : "";
     const lead = tie ? "Ничья · смените голос" : candidate ? "Лидирует " + candidate : "Кого казнить?";
     const hint = s.spent ? "Один лидер — сразу казнь" : s.left !== null ? "Последние секунды" :
-      "Проголосовали " + count + " из " + live().length;
+      "Проголосовали " + count + " из " + s.expected;
     line(lead, hint + " · " + (s.votes[s.me] ? "Твой выбор — " + get(s.votes[s.me]).name : "Коснись портрета"));
     tray.append(button("Кто за кого", () => details(current), "action", "eye"));
   } else if (night()) {

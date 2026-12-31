@@ -11,6 +11,7 @@ from .rules import Invalid
 from .view import snapshot
 
 log = logging.getLogger("mafia")
+OFFLINE_GRACE = 35
 
 
 def clean_name(value):
@@ -63,6 +64,7 @@ class Table:
             old.put({"replaced": True})
             p = g.players[old.pid]
             p.online = True
+            g.absent.discard(p.id)
         elif hello.get("cmd") == "join":
             wins, played = hello.get("wins", 0), hello.get("played", 0)
             if type(wins) is not int or type(played) is not int or not 0 <= wins <= played <= 1000000:
@@ -124,9 +126,16 @@ class Table:
             self.empty_since = None
             return
         changed = self.game.expire(now)
-        if self.game.in_lobby:
+        if not self.game.in_lobby:
+            absent = {link.pid for link in self.links.values()
+                      if link.offline is not None and now - link.offline >= OFFLINE_GRACE}
+            if absent != self.game.absent:
+                self.game.absent = absent
+                self.game.check_progress(now)
+                changed = True
+        else:
             for key, link in list(self.links.items()):
-                if link.offline is not None and now - link.offline >= 35:
+                if link.offline is not None and now - link.offline >= OFFLINE_GRACE:
                     del self.links[key]
                     self.game.remove(link.pid, now)
                     changed = True

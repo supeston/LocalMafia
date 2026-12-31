@@ -81,6 +81,7 @@ const refresh = () => {
   $("sound").setAttribute("aria-pressed", String(!muted));
 };
 export function sound(type) {
+  if (type === "tap" && ["intro", "night"].includes(document.body.dataset.phase)) return;
   if (!context || muted || context.state !== "running") return;
   const pitch = {day: 540, night: 190, execute: 90, shot: 130, save: 820, end: 660};
   const osc = context.createOscillator(), gain = context.createGain();

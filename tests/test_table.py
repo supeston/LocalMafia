@@ -151,6 +151,71 @@ class Tables(unittest.TestCase):
         with self.assertRaises(Invalid):
             self.send(2, "cancel", now=4)
 
+    def test_offline_voter_returns_during_final(self):
+        self.g.open_vote()
+        self.r.detach(self.links[6], 1)
+        for pid in range(1, 7):
+            self.send(pid, "vote", 1)
+        self.r.tick(35.99)
+        self.assertIsNone(self.g.until)
+        self.r.tick(36)
+        self.assertEqual(self.g.until, 46)
+        self.links[6] = self.r.attach(dict(cmd="resume", key=self.links[6].key), 44)
+        self.send(7, "vote", 2, now=45)
+        self.assertEqual(self.g.votes[7], 2)
+        self.assertEqual(self.g.until, 46)
+        self.r.tick(46)
+        self.assertEqual(self.g.queue, [1])
+
+    def test_offline_tie_and_last_online_vote(self):
+        self.g.open_vote()
+        self.r.detach(self.links[6], 1)
+        for pid in range(1, 6):
+            self.send(pid, "vote", 1 if pid <= 3 else 2)
+        self.r.tick(36)
+        self.assertIsNone(self.g.until)
+        self.send(6, "vote", 2, now=37)
+        self.assertIsNone(self.g.until)
+        self.send(6, "vote", 1, now=38)
+        self.assertEqual(self.g.until, 48)
+        self.r.tick(48)
+        self.assertEqual(self.g.queue, [1])
+
+    def test_cast_vote_survives_disconnect(self):
+        self.g.open_vote()
+        self.send(7, "vote", 2)
+        self.r.detach(self.links[6], 3)
+        self.r.tick(38)
+        for pid in range(1, 7):
+            self.send(pid, "vote", 1 if pid <= 3 else 2, now=39)
+        self.assertEqual(self.g.votes[7], 2)
+        self.assertEqual(self.g.until, 49)
+        self.r.tick(49)
+        self.assertEqual(self.g.queue, [2])
+
+    def test_return_before_grace_requires_vote(self):
+        self.g.open_vote()
+        self.r.detach(self.links[6], 1)
+        for pid in range(1, 7):
+            self.send(pid, "vote", 1)
+        self.links[6] = self.r.attach(dict(cmd="resume", key=self.links[6].key), 35)
+        self.r.tick(40)
+        self.assertIsNone(self.g.until)
+        self.send(7, "vote", 2, now=41)
+        self.assertEqual(self.g.until, 51)
+
+    def test_offline_night_and_discussion(self):
+        self.night()
+        for link in self.links[3:]:
+            self.r.detach(link, 2)
+        self.r.tick(35)
+        self.assertEqual(self.g.phase, "day")
+        self.send(1, "ready", now=36)
+        self.send(2, "ready", now=36)
+        self.assertEqual(self.g.phase, "day")
+        self.r.tick(37)
+        self.assertEqual(self.g.phase, "vote")
+
     def test_input(self):
         self.assertEqual(clean_name(" Жан  Рено "), "Жан Рено")
         for bad in ["", "<b>", None, [], "А"*21, "   ", "\u202eА", "А\nБ", "🕵"]:

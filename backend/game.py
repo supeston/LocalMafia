@@ -15,6 +15,7 @@ class Game:
 
     def __init__(self):
         self.players = {}
+        self.absent = set()
         self.next_id = 1
         self.turn = 0
         self.reset()
@@ -114,13 +115,28 @@ class Game:
         if not target or not target.alive:
             raise Invalid("Выбери живого игрока.")
         self.votes[actor.id] = target.id
-        _, leaders = tally(self.players, self.votes)
-        if len(self.votes) == len(self.living) and len(leaders) == 1:
+        log.debug("Голос №%s → №%s", actor.id, target.id)
+        self.check_progress(now)
+
+    @property
+    def participants(self):
+        return {p.id for p in self.living if p.id not in self.absent}
+
+    def check_progress(self, now):
+        if self.phase == "day":
+            if len(self.ready) > len(self.participants) // 2:
+                self.open_vote()
+        elif self.phase == "vote" and self.until is None:
+            active = self.participants
+            if not active or not active.issubset(self.votes):
+                return
+            _, leaders = tally(self.players, self.votes)
+            if len(leaders) != 1:
+                return
             if self.spent:
                 self.execute(leaders[0], now)
-            elif self.until is None:
+            else:
                 self.until = self.wake = now + FINAL
-        log.debug("Голос №%s → №%s", actor.id, target.id)
 
     def execute(self, pid, now):
         self.news = []
@@ -230,8 +246,7 @@ class Game:
             raise Invalid("Ты наблюдаешь за игрой.")
         elif cmd in ("ready", "unready") and self.phase == "day":
             self.set_ready(pid, cmd)
-            if len(self.ready) > len(self.living) // 2:
-                self.open_vote()
+            self.check_progress(now)
         elif cmd == "vote" and self.phase == "vote":
             self.vote(p, t, now)
         elif cmd == "choose" and self.phase == "night" and now < self.until:
